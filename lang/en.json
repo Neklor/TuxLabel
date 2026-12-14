@@ -22,6 +22,13 @@
     "Tip: paste images from the clipboard with Ctrl+V"
   ],
   "toolbar.add_barcode_tip": "Insert barcode — enter a number, Code 128 or EAN-13.\nWith a barcode selected, this button edits it.",
+  "button.ok": "OK",
+  "button.cancel": "Cancel",
+  "button.close": "Close",
+  "button.save": "Save",
+  "button.discard": "Don't save",
+  "button.yes": "Yes",
+  "button.no": "No",
   "barcode.title": "Barcode",
   "barcode.kind_row": "Type:",
   "barcode.kind_code128": "Code 128 — any length",

@@ -30,6 +30,7 @@ from . import __version__
 from .i18n import (
     LANGUAGE_KEY,
     fmt_number,
+    localize_buttons,
     LANGUAGE_PROMPT_KEY,
     available_languages,
     lang_dir_for_user,
@@ -92,6 +93,7 @@ class SettingsDialog(QDialog):
             QDialogButtonBox.StandardButton.Cancel |
             QDialogButtonBox.StandardButton.RestoreDefaults,
         )
+        localize_buttons(buttons)
         reset_btn = buttons.button(QDialogButtonBox.StandardButton.RestoreDefaults)
         reset_btn.setText(tr("settings.reset_button"))
         reset_btn.clicked.connect(self._reset_to_factory)
@@ -343,6 +345,7 @@ class AboutDialog(QDialog):
         layout.addWidget(legal)
 
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok)
+        localize_buttons(buttons)
         buttons.accepted.connect(self.accept)
         layout.addWidget(buttons)
 
@@ -359,6 +362,7 @@ class ShortcutsDialog(QDialog):
         layout.addWidget(browser)
 
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        localize_buttons(buttons)
         buttons.rejected.connect(self.reject)
         buttons.accepted.connect(self.accept)
         layout.addWidget(buttons)
@@ -397,6 +401,7 @@ class HelpDialog(QDialog):
         layout.addWidget(browser)
 
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        localize_buttons(buttons)
         buttons.rejected.connect(self.reject)
         buttons.accepted.connect(self.accept)
         layout.addWidget(buttons)
@@ -460,6 +465,7 @@ class BarcodeDialog(QDialog):
         self._buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok
             | QDialogButtonBox.StandardButton.Cancel)
+        localize_buttons(self._buttons)
         self._buttons.accepted.connect(self.accept)
         self._buttons.rejected.connect(self.reject)
         layout.addWidget(self._buttons)

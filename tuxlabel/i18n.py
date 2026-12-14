@@ -294,6 +294,20 @@ _DEFAULTS: dict[str, object] = {
     "update.failed_body":    ("Die Release-Seite war nicht erreichbar. Besteht eine "
                               "Internetverbindung?"),
 
+    # --- Knopfbeschriftungen ---
+    # Qt bringt eigene Beschriftungen für Standardknöpfe mit, aber auf
+    # Systemen mit GTK-Plattformthema (Mint, Ubuntu) liefert nicht Qt sie,
+    # sondern GTK — und GTK übersetzt nach der SYSTEMsprache. Wer TuxLabel
+    # auf Englisch stellt, bekam die Knöpfe dann trotzdem in der Sprache
+    # seines Rechners. Deshalb beschriften wir sie selbst.
+    "button.ok":       "OK",
+    "button.cancel":   "Abbrechen",
+    "button.close":    "Schließen",
+    "button.save":     "Speichern",
+    "button.discard":  "Nicht speichern",
+    "button.yes":      "Ja",
+    "button.no":       "Nein",
+
     # --- Barcode ---
     "barcode.title":        "Barcode",
     "barcode.kind_row":     "Art:",
@@ -645,6 +659,30 @@ def install_qt_translations(app) -> bool:
     return True
 
 
+_BUTTON_KEYS = {
+    "Ok":              "button.ok",
+    "Cancel":          "button.cancel",
+    "Close":           "button.close",
+    "Save":            "button.save",
+    "Discard":         "button.discard",
+    "Yes":             "button.yes",
+    "No":              "button.no",
+}
+
+
+def localize_buttons(box) -> None:
+    """Beschriftet die Standardknöpfe einer QDialogButtonBox selbst.
+
+    Ohne das stammen die Texte je nach Plattformthema von GTK statt von Qt,
+    und GTK richtet sich nach der Systemsprache — ein auf Englisch gestelltes
+    TuxLabel zeigte dann dänische oder deutsche Knöpfe. Siehe Issue #3."""
+    from PyQt6.QtWidgets import QDialogButtonBox
+    for name, key in _BUTTON_KEYS.items():
+        knopf = box.button(getattr(QDialogButtonBox.StandardButton, name))
+        if knopf is not None:
+            knopf.setText(str(tr(key)))
+
+
 def system_language_code() -> str:
     """Sprachcode des Betriebssystems (»de«, »en«, »fr«, …)."""
     from PyQt6.QtCore import QLocale
@@ -690,15 +728,16 @@ def maybe_offer_system_language(parent=None) -> None:
     # Ablehnung wieder auf Deutsch zurückschalten.
     load_language(target["code"])
     from PyQt6.QtWidgets import QMessageBox
-    ret = QMessageBox.question(
-        parent,
-        str(tr("startup.lang_title")),
-        str(tr(body_key, language=target["name"])),
-        QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-        QMessageBox.StandardButton.Yes,
-    )
+    box = QMessageBox(parent)
+    box.setIcon(QMessageBox.Icon.Question)
+    box.setWindowTitle(str(tr("startup.lang_title")))
+    box.setText(str(tr(body_key, language=target["name"])))
+    ja   = box.addButton(str(tr("button.yes")), QMessageBox.ButtonRole.YesRole)
+    nein = box.addButton(str(tr("button.no")),  QMessageBox.ButtonRole.NoRole)
+    box.setDefaultButton(ja)
+    box.exec()
     s.setValue(LANGUAGE_PROMPT_KEY, True)
-    if ret == QMessageBox.StandardButton.Yes:
+    if box.clickedButton() is ja:
         s.setValue(LANGUAGE_KEY, target["code"])
     else:
         load_language("de")

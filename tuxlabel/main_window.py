@@ -1576,19 +1576,28 @@ class MainWindow(QMainWindow):
         if not self._dirty or not self._scene.has_content():
             return True
 
-        ret = QMessageBox.question(
-            self, tr("msg.unsaved_title"),
-            tr("msg.unsaved_body"),
-            QMessageBox.StandardButton.Save |
-            QMessageBox.StandardButton.Discard |
-            QMessageBox.StandardButton.Cancel,
-            QMessageBox.StandardButton.Save,
-        )
-        if ret == QMessageBox.StandardButton.Save:
+        # Knöpfe selbst beschriften statt Qts Standardknöpfe zu nehmen: Mit
+        # GTK-Plattformthema liefert GTK deren Texte in der Systemsprache,
+        # unabhängig von der in TuxLabel gewählten. Gemeldet als Issue #3.
+        box = QMessageBox(self)
+        box.setIcon(QMessageBox.Icon.Question)
+        box.setWindowTitle(str(tr("msg.unsaved_title")))
+        box.setText(str(tr("msg.unsaved_body")))
+        speichern = box.addButton(str(tr("button.save")),
+                                  QMessageBox.ButtonRole.AcceptRole)
+        verwerfen = box.addButton(str(tr("button.discard")),
+                                  QMessageBox.ButtonRole.DestructiveRole)
+        box.addButton(str(tr("button.cancel")),
+                      QMessageBox.ButtonRole.RejectRole)
+        box.setDefaultButton(speichern)
+        box.exec()
+
+        geklickt = box.clickedButton()
+        if geklickt is speichern:
             return self._file_save()
-        if ret == QMessageBox.StandardButton.Discard:
+        if geklickt is verwerfen:
             return True
-        return False  # Abbrechen
+        return False  # Abbrechen, auch beim Schließen über das Fensterkreuz
 
     def closeEvent(self, event) -> None:
         if self._maybe_save_changes():

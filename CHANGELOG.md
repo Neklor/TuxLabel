@@ -3,6 +3,35 @@
 Jede Version steht hier zuerst auf Deutsch, direkt darunter auf Englisch.
 *Each version is listed in German first, followed by English.*
 
+## [1.7.1] — 2026-12-14
+
+### Behoben
+
+* **Knöpfe in Dialogen standen in der falschen Sprache.** Wer TuxLabel auf
+  Englisch stellte, bekam beim Schließen mit ungespeicherten Änderungen
+  trotzdem Knöpfe in der Sprache seines Systems.
+
+  Grund war das GTK-Plattformthema, das auf Mint und Ubuntu üblich ist: Es
+  liefert die Beschriftungen von Standardknöpfen selbst und richtet sich
+  dabei nach dem System, nicht nach TuxLabel. Die Knöpfe sind jetzt
+  durchgehend selbst beschriftet.
+
+* Der **Zahlenwert im Barcode-Hinweis** verwendete im Deutschen, Spanischen
+  und Französischen einen Punkt statt eines Kommas.
+
+### Fixed *(English)*
+
+* **Dialog buttons appeared in the wrong language.** With TuxLabel set to
+  English, closing with unsaved changes still showed buttons in the
+  language of the system.
+
+  The cause is the GTK platform theme used on Mint and Ubuntu: it supplies
+  the labels of standard buttons itself and follows the system rather than
+  TuxLabel. All buttons now carry labels of our own.
+
+* The **figure in the barcode hint** used a full stop instead of a comma in
+  German, Spanish and French.
+
 ## [1.7.0] — 2026-11-27
 
 ### Neu
