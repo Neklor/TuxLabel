@@ -80,7 +80,7 @@
   "qr.err_geo_lon": "La longitud va de -180 a 180.",
   "qr.err_kind": "Tipo de contenido desconocido.",
   "qr.err_too_much": "Demasiado contenido para un código QR. Acórtalo.",
-  "qr.err_no_library": "Los códigos QR necesitan el paquete python3-qrcode. Instálalo con:  sudo apt install python3-qrcode",
+  "qr.err_no_library": "Falta la biblioteca de Python qrcode. Se llama python3-qrcode (Debian, Ubuntu, Mint, Fedora, openSUSE) o python-qrcode (Arch).",
   "barcode.title": "Código de barras",
   "barcode.kind_row": "Tipo:",
   "barcode.kind_code128": "Code 128 — cualquier longitud",

@@ -122,14 +122,18 @@ git clone https://github.com/Neklor/TuxLabel.git
 cd TuxLabel
 ```
 
-PyQt6 über die Paketverwaltung der Distribution installieren, zum Beispiel:
+PyQt6 und die QR-Bibliothek über die Paketverwaltung der Distribution
+installieren, zum Beispiel:
 
 | Distribution | Befehl |
 | --- | --- |
-| Ubuntu / Mint / Debian | `sudo apt install python3-pyqt6 python3-pyqt6.sip` |
-| Fedora | `sudo dnf install python3-pyqt6` |
-| Arch / Manjaro | `sudo pacman -S python-pyqt6` |
-| openSUSE | `sudo zypper install python3-qt6` |
+| Ubuntu / Mint / Debian | `sudo apt install python3-pyqt6 python3-pyqt6.sip python3-qrcode` |
+| Fedora | `sudo dnf install python3-pyqt6 python3-qrcode` |
+| Arch / Manjaro | `sudo pacman -S python-pyqt6 python-qrcode` |
+| openSUSE | `sudo zypper install python3-qt6 python3-qrcode` |
+
+Ohne die QR-Bibliothek läuft TuxLabel, nur QR-Codes lassen sich dann nicht
+anlegen.
 
 Alternativ in einer virtuellen Umgebung:
 
@@ -459,9 +463,12 @@ compiling:
 ```bash
 git clone https://github.com/Neklor/TuxLabel.git
 cd TuxLabel
-sudo apt install python3-pyqt6 python3-pyqt6.sip   # dnf: python3-pyqt6 · pacman: python-pyqt6
+sudo apt install python3-pyqt6 python3-pyqt6.sip python3-qrcode
+# dnf: python3-pyqt6 python3-qrcode · pacman: python-pyqt6 python-qrcode
 python3 main.py
 ```
+
+Without the QR library TuxLabel still runs; only QR codes cannot be created.
 
 Run `python3 install_shortcut.py` to add an application-menu entry and a
 desktop shortcut; it writes nothing outside your home directory. To build the

@@ -394,8 +394,9 @@ _DEFAULTS: dict[str, object] = {
     "qr.err_geo_lon":           "Der Längengrad liegt zwischen -180 und 180.",
     "qr.err_kind":              "Unbekannte Inhaltsart.",
     "qr.err_too_much":          ("Zu viel Inhalt für einen QR-Code. Bitte kürzen."),
-    "qr.err_no_library":        ("Für QR-Codes fehlt das Paket python3-qrcode. "
-                                 "Nachinstallieren mit:  sudo apt install python3-qrcode"),
+    "qr.err_no_library":        ("Für QR-Codes fehlt die Python-Bibliothek qrcode. "
+                                 "Sie heißt python3-qrcode (Debian, Ubuntu, Mint, "
+                                 "Fedora, openSUSE) oder python-qrcode (Arch)."),
 
     # --- Über-Dialog ---
     "about.title": "Über TuxLabel",
