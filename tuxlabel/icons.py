@@ -449,3 +449,40 @@ def make_add_barcode_icon(size: int = 28, dark: bool | None = None) -> QIcon:
     _draw_plus_badge(p, size)
     p.end()
     return QIcon(pm)
+
+
+def make_add_qr_icon(size: int = 28, dark: bool | None = None) -> QIcon:
+    """Drei Suchmuster und ein paar Datenmodule mit »+«-Abzeichen.
+
+    Die drei Ecken machen das Symbol als QR-Code erkennbar; ein gleichmäßiges
+    Punktraster sähe aus wie ein Gitter."""
+    pm = QPixmap(size, size)
+    pm.fill(Qt.GlobalColor.transparent)
+    p = QPainter(pm)
+    p.setRenderHint(QPainter.RenderHint.Antialiasing)
+
+    e = size * 0.105          # Modulgröße
+    ox, oy = size * 0.10, size * 0.14
+    tinte = _ink(dark)
+
+    def auge(cx, cy):
+        p.setPen(QPen(tinte, max(1.0, e * 0.55)))
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        p.drawRect(QRectF(ox + cx * e, oy + cy * e, e * 2.6, e * 2.6))
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(QBrush(tinte))
+        p.drawRect(QRectF(ox + (cx + 0.85) * e, oy + (cy + 0.85) * e,
+                          e * 0.9, e * 0.9))
+
+    auge(0, 0); auge(4.0, 0); auge(0, 4.0)
+
+    # ein paar Datenmodule, bewusst unregelmäßig
+    p.setPen(Qt.PenStyle.NoPen)
+    p.setBrush(QBrush(tinte))
+    for mx, my in ((4.0, 4.0), (5.2, 4.6), (4.6, 5.4), (5.8, 5.8),
+                   (3.2, 3.2), (4.6, 3.2), (3.2, 4.6)):
+        p.drawRect(QRectF(ox + mx * e, oy + my * e, e * 0.85, e * 0.85))
+
+    _draw_plus_badge(p, size)
+    p.end()
+    return QIcon(pm)

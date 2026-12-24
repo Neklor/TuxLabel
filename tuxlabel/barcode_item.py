@@ -224,6 +224,14 @@ class BarcodeBox(QGraphicsItem):
                     text_h = erlaubt
                 bars_h = r.height() - text_h
 
+            # Kantenglättung für die Balken aus: Der Druck kennt nur
+            # Schwarz und Weiß, ein grau geglätteter Strichrand wird beim
+            # Schwellwert zur Münze geworfen. Je schmaler die Module, desto
+            # mehr fällt das ins Gewicht — beim QR-Code kippten dadurch
+            # Hunderte Module. Die Klarschrift darunter bleibt geglättet.
+            geglaettet = painter.testRenderHint(
+                QPainter.RenderHint.Antialiasing)
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing, False)
             painter.setPen(Qt.PenStyle.NoPen)
             painter.setBrush(QBrush(QColor("black")))
             # Gleiche Module zusammenfassen: weniger Rechtecke, und vor allem
@@ -239,6 +247,7 @@ class BarcodeBox(QGraphicsItem):
                     i = j
                 else:
                     i += 1
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing, geglaettet)
 
             if text_h > 0.0 and schrift is not None:
                 painter.setFont(schrift)

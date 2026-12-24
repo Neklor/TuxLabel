@@ -252,6 +252,12 @@ INSTALLED_SIZE="$(du -sk "$STAGE" | cut -f1)"
 
 # python3 (>= 3.10): der Code nutzt »X | None«-Annotationen ohne
 # from __future__ import annotations (install_shortcut.py, tuxlabel/icons.py).
+# python3-qrcode liefert die QR-Kodierung (Reed-Solomon, Maskierung,
+# Versionswahl). Als Depends, nicht Recommends: Ohne das Paket bliebe der
+# QR-Knopf wirkungslos, und das ist schlechter als eine Abhängigkeit mehr.
+# Es liegt in Ubuntu/Mint in »universe«, das auf Desktop-Installationen
+# standardmäßig aktiv ist.
+#
 # cups-client nur als Recommends: es liefert »lp«, das printer.py zum Drucken
 # aufruft — Etiketten entwerfen und speichern geht auch ohne.
 #
@@ -266,7 +272,7 @@ Version: $VERSION
 Section: utils
 Priority: optional
 Architecture: all
-Depends: python3 (>= 3.10), python3-pyqt6
+Depends: python3 (>= 3.10), python3-pyqt6, python3-qrcode
 Recommends: cups-client, qt6-translations-l10n
 Installed-Size: $INSTALLED_SIZE
 Maintainer: $MAINTAINER

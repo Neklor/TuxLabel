@@ -36,7 +36,8 @@ from .dialogs import AboutDialog, HelpDialog, SettingsDialog, ShortcutsDialog
 from .i18n import fmt_number, tr
 from .theme import DARK_MODE_KEY
 from .icons import (
-    make_add_barcode_icon, make_add_image_icon, make_add_text_icon, make_align_icon, make_textdir_icon, make_shadow_icon, make_print_icon,
+    make_add_barcode_icon, make_add_image_icon, make_add_qr_icon,
+    make_add_text_icon, make_align_icon, make_textdir_icon, make_shadow_icon, make_print_icon,
 )
 from .image_item import ImageBox
 from .label_canvas import CONTENT_ITEMS
@@ -265,6 +266,14 @@ class MainWindow(QMainWindow):
         self._btn_add_barcode.setToolTip(tr("toolbar.add_barcode_tip"))
         self._btn_add_barcode.clicked.connect(self._add_or_edit_barcode)
         add_row.addWidget(self._btn_add_barcode)
+
+        self._btn_add_qr = QPushButton()
+        self._btn_add_qr.setIcon(make_add_qr_icon(40))
+        self._btn_add_qr.setIconSize(QSize(34, 34))
+        self._btn_add_qr.setFixedSize(50, 52)
+        self._btn_add_qr.setToolTip(tr("toolbar.add_qr_tip"))
+        self._btn_add_qr.clicked.connect(self._add_or_edit_qr)
+        add_row.addWidget(self._btn_add_qr)
 
         outer.addWidget(self._add_group)
 
@@ -569,6 +578,33 @@ class MainWindow(QMainWindow):
                                    vorhanden._rect.height())
         else:
             self._scene.add_barcode_box(data, sym, show_text)
+
+    def _add_or_edit_qr(self) -> None:
+        """Legt einen QR-Code an — oder ändert den ausgewählten.
+
+        Wie beim Barcode derselbe Knopf für beides."""
+        from .dialogs import QrDialog
+        from .label_canvas import _printable_mm
+
+        vorhanden = self._scene.selected_qr()
+        dlg = QrDialog(
+            self,
+            kind   = vorhanden.get_kind()   if vorhanden else "url",
+            fields = vorhanden.get_fields() if vorhanden else None,
+            printable_mm = _printable_mm(self._scene.get_tape_width_mm()),
+        )
+        if dlg.exec() != QDialog.DialogCode.Accepted:
+            return
+        kind, felder = dlg.values()
+
+        if vorhanden is not None:
+            # Kantenlänge mitziehen: Mehr Inhalt bedeutet mehr Module; bei
+            # gleicher Kante würden sie kleiner und damit schlechter lesbar.
+            alte_modulgroesse = vorhanden.module_size()
+            if vorhanden.set_content(kind, felder) and alte_modulgroesse > 0:
+                vorhanden.set_size(vorhanden.natural_size(alte_modulgroesse))
+        else:
+            self._scene.add_qr_box(kind, felder)
 
     def _load_image(self) -> None:
         path, _ = QFileDialog.getOpenFileName(

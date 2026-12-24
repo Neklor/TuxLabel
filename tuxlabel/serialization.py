@@ -19,6 +19,7 @@ from . import label_canvas as _lc
 from .text_item import TextBox
 from .image_item import ImageBox
 from .barcode_item import BarcodeBox
+from .qr_item import QrBox
 from .label_canvas import CONTENT_ITEMS
 
 FILE_VERSION = 1
@@ -94,6 +95,17 @@ def item_to_dict(item) -> dict | None:
             "show_text":  item.get_show_text(),
             "text_pt":    item.get_text_pt(),
         }
+    if isinstance(item, QrBox):
+        return {
+            # Seit 1.8.0. Ältere Programmstände kennen den Typ nicht und
+            # überspringen ihn, statt die Datei abzulehnen.
+            "type":   "qr",
+            "x_mm":   item.pos().x() / ppmm,
+            "y_mm":   item.pos().y() / ppmm,
+            "w_mm":   item._rect.width() / ppmm,
+            "kind":   item.get_kind(),
+            "fields": item.get_fields(),
+        }
     return None
 
 
@@ -156,6 +168,18 @@ def item_from_dict(entry: dict):
         bb.setPos(float(entry.get("x_mm", 0)) * ppmm,
                   float(entry.get("y_mm", 0)) * ppmm)
         return bb
+
+    if kind == "qr":
+        qb = QrBox(entry.get("kind", "text"), entry.get("fields") or {})
+        # Nicht erzeugbar — etwa weil python3-qrcode fehlt oder die Felder
+        # von Hand verändert wurden. Überspringen statt ein leeres Element
+        # auf dem Etikett zu hinterlassen.
+        if not qb.get_data():
+            return None
+        qb.set_size(float(entry.get("w_mm", 15)) * ppmm)
+        qb.setPos(float(entry.get("x_mm", 0)) * ppmm,
+                  float(entry.get("y_mm", 0)) * ppmm)
+        return qb
 
     return None
 

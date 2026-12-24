@@ -49,13 +49,14 @@ from PyQt6.QtWidgets import (
 from .text_item import TextBox
 from .image_item import ImageBox
 from .barcode_item import BarcodeBox
+from .qr_item import QrBox
 
 #: Alle Elementarten, die Inhalt tragen und gedruckt werden.
 #:
 #: An einer Stelle gepflegt, weil sonst jede neue Art in rund fünfzehn
 #: isinstance-Prüfungen quer durch das Projekt nachgetragen werden müsste —
 #: und eine davon zu übersehen fällt erst beim Drucken auf.
-CONTENT_ITEMS = (TextBox, ImageBox, BarcodeBox)
+CONTENT_ITEMS = (TextBox, ImageBox, BarcodeBox, QrBox)
 
 # Benutzerdefinierter MIME-Typ, um kopierte Etikettenelemente in die
 # System-Zwischenablage zu legen. Das mitgeführte eigene JSON lässt Strg+C /
@@ -187,6 +188,21 @@ def _printable_mm(tape_mm: float) -> float:
     bedruckbar."""
     a, b = _head_band_mm(tape_mm)
     return b - a
+
+
+def _blank_tape_mm(tape_mm: float) -> tuple[float, float]:
+    """Unbedruckbares Band ober- und unterhalb des Druckbereichs (mm).
+
+    Der Druckkopf erreicht nur einen Streifen des Bandes; darüber und darunter
+    bleibt Band übrig, das zwangsläufig weiß ist. Für gedruckten Inhalt ist das
+    verlorener Platz — für eine Randzone, die ohnehin leer sein muss, nicht."""
+    a, b = _head_band_mm(tape_mm)
+    seite = _page_width_mm(tape_mm)
+    # Das Band liegt mittig in der gemeldeten Seite; bei schmalen Bändern ist
+    # die Seite breiter als das Band (PPD-Mindestmaß).
+    bandkante = (seite - tape_mm) / 2.0
+    return (max(0.0, a - bandkante),
+            max(0.0, (seite + tape_mm) / 2.0 - b))
 
 
 # Zusätzlicher Sicherheitseinzug (mm) beim automatischen Platzieren von
@@ -798,6 +814,65 @@ class LabelScene(QGraphicsScene):
         self.clearSelection()
         item.setSelected(True)
         return item
+
+    def add_qr_box(self, kind: str, fields: dict):
+        """Fügt einen QR-Code hinzu, auf die druckbare Höhe gelegt.
+
+        Die Kantenlänge folgt derselben Regel wie beim Barcode: drei
+        Druckpunkte je Modul. Passt das nicht in die druckbare Höhe, wird
+        auf diese verkleinert — lieber ein kleinerer Code als einer, der
+        über das Band hinausragt.
+
+        Gibt None zurück, wenn aus den Feldern kein Code entsteht."""
+        from .qr_item import QrBox
+
+        item = QrBox(kind, fields)
+        if not item.get_data():
+            return None
+
+        printable_h_px = _printable_mm(self._tape_width_mm) * PIXELS_PER_MM
+        # Für den Code gilt nicht der Bildeinzug von einem halben Millimeter:
+        # auf 12-mm-Band wären das 12 % der Höhe, und damit fiele der Code
+        # unter zwei Druckpunkte je Modul — gemessen die Grenze, ab der
+        # Module im Druck kippen. Ein Druckpunkt Luft je Seite reicht: mehr
+        # als einen halben Modul kann die mechanische Toleranz damit nicht
+        # wegnehmen.
+        luft_px   = (25.4 / 180.0) * PIXELS_PER_MM
+        code_h_px = max(1.0, printable_h_px - 2 * luft_px)
+
+        # Drei Druckpunkte je Modul anstreben, aber nie mehr, als der
+        # druckbare Bereich für den Code selbst hergibt. Nicht auf ganze
+        # Punkte rasten: Seit die Module ohne Kantenglättung gezeichnet
+        # werden, bleibt der Code auch bei gebrochenen Breiten sauber, und
+        # eine Rasterung machte die Größenänderung nur unnötig grob.
+        modul_mm = 3.0 * 25.4 / 180.0
+        # Die Obergrenze gilt dem Code ohne Randzone: die muss nur leer sein,
+        # und dafür reicht das unbedruckte Band neben dem Druckbereich. Auf
+        # schmalem Band macht das den Unterschied zwischen lesbar und nicht.
+        anteil = item.module_count() / item.code_module_count()
+        # Das Band begrenzt die Randzone trotzdem: hinter der Bandkante kommt
+        # nicht Weiß, sondern das, worauf das Etikett klebt. Auf 24 mm liegt
+        # der Druckbereich nicht mittig auf dem Band, deshalb zählt die
+        # knappere der beiden Seiten.
+        frei_px = min(_blank_tape_mm(self._tape_width_mm)) * PIXELS_PER_MM
+        kante = min(item.natural_size(modul_mm * PIXELS_PER_MM),
+                    code_h_px * anteil,
+                    printable_h_px + 2 * frei_px)
+        item.set_size(kante)
+        # Quadratisch mittig im druckbaren Streifen — die Randzone darf dabei
+        # über dessen Rand hinausragen, dort ist das Band ohnehin weiß.
+        item.setPos(margin_mm() * PIXELS_PER_MM,
+                    (printable_h_px - kante) / 2.0)
+        self.addItem(item)
+        self.clearSelection()
+        item.setSelected(True)
+        return item
+
+    def selected_qr(self):
+        """Der einzelne ausgewählte QR-Code, sonst None."""
+        from .qr_item import QrBox
+        treffer = [it for it in self.selectedItems() if isinstance(it, QrBox)]
+        return treffer[0] if len(treffer) == 1 else None
 
     def selected_barcode(self):
         """Der einzelne ausgewählte Barcode, sonst None.

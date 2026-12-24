@@ -16,8 +16,11 @@ from PyQt6.QtWidgets import (
     QFontComboBox,
     QFormLayout,
     QHBoxLayout,
+    QDateTimeEdit,
     QLabel,
     QLineEdit,
+    QPlainTextEdit,
+    QStackedWidget,
     QMessageBox,
     QPushButton,
     QTabWidget,
@@ -44,6 +47,7 @@ from .update_check import (
 )
 from .theme import DARK_MODE_KEY, apply_theme
 from . import barcode as _bc
+from . import qr_payload as _qp
 
 
 _FONT_SIZES = [6, 7, 8, 9, 10, 11, 12, 14, 16, 18, 20, 22, 24, 28, 32, 36, 48, 72]
@@ -511,3 +515,259 @@ class BarcodeDialog(QDialog):
         return (self._input.text().strip(),
                 self._kind.currentData(),
                 self._cb_text.isChecked())
+
+
+#: Ab so vielen Druckpunkten je Modul ist ein QR-Code verlässlich lesbar.
+#: Zwei Punkte sind die Untergrenze, drei der übliche Wert — darunter
+#: verschluckt der Thermodruck einzelne Module, und die Fehlerkorrektur
+#: kann das nur begrenzt auffangen.
+QR_DOTS_GOOD = 3.0
+QR_DOTS_MIN  = 2.0
+
+
+def _zeile(form: QFormLayout, label_key: str, widget):
+    form.addRow(tr(label_key), widget)
+    return widget
+
+
+class QrDialog(QDialog):
+    """QR-Code anlegen oder ändern.
+
+    Die Art bestimmt, welche Felder erscheinen; dahinter liegt ein
+    QStackedWidget mit einer Seite je Art. Die Prüfung läuft durch denselben
+    Erzeuger wie der Druck, und der Hinweis zur Lesbarkeit rechnet mit der
+    tatsächlichen Modulzahl — eine lange Visitenkarte ergibt viel mehr
+    Module als eine kurze Adresse und wird auf demselben Band unlesbar."""
+
+    def __init__(self, parent=None, kind: str = _qp.URL,
+                 fields: dict | None = None, printable_mm: float | None = None):
+        super().__init__(parent)
+        self.setWindowTitle(str(tr("qr.title")))
+        self.setMinimumWidth(460)
+        self._printable_mm = printable_mm
+        felder = dict(fields or {})
+
+        layout = QVBoxLayout(self)
+        kopf = QFormLayout()
+        layout.addLayout(kopf)
+
+        self._kind = QComboBox()
+        for k, key in ((_qp.URL,   "qr.kind_url"),
+                       (_qp.TEXT,  "qr.kind_text"),
+                       (_qp.WIFI,  "qr.kind_wifi"),
+                       (_qp.VCARD, "qr.kind_vcard"),
+                       (_qp.EVENT, "qr.kind_event"),
+                       (_qp.GEO,   "qr.kind_geo")):
+            self._kind.addItem(str(tr(key)), k)
+        i = self._kind.findData(kind)
+        self._kind.setCurrentIndex(max(0, i))
+        kopf.addRow(tr("qr.kind_row"), self._kind)
+
+        self._seiten = QStackedWidget()
+        layout.addWidget(self._seiten)
+        self._w: dict[str, dict] = {}
+        self._index: dict[str, int] = {}
+        for k, bauen in ((_qp.URL,   self._seite_url),
+                         (_qp.TEXT,  self._seite_text),
+                         (_qp.WIFI,  self._seite_wifi),
+                         (_qp.VCARD, self._seite_vcard),
+                         (_qp.EVENT, self._seite_event),
+                         (_qp.GEO,   self._seite_geo)):
+            self._index[k] = self._seiten.addWidget(bauen(felder))
+        self._seiten.setCurrentIndex(self._index[self._kind.currentData()])
+
+        self._info = QLabel()
+        self._info.setWordWrap(True)
+        layout.addWidget(self._info)
+
+        self._warn = QLabel()
+        self._warn.setWordWrap(True)
+        self._warn.setStyleSheet(
+            "QLabel { background: #FFF3CD; color: #856404;"
+            " border: 1px solid #FFEAA7; border-radius: 4px; padding: 6px; }")
+        self._warn.hide()
+        layout.addWidget(self._warn)
+
+        self._buttons = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Ok
+            | QDialogButtonBox.StandardButton.Cancel)
+        localize_buttons(self._buttons)
+        self._buttons.accepted.connect(self.accept)
+        self._buttons.rejected.connect(self.reject)
+        layout.addWidget(self._buttons)
+
+        self._kind.currentIndexChanged.connect(self._auf_art_gewechselt)
+        for seite in self._w.values():
+            for widget in seite.values():
+                for signal in ("textChanged", "currentIndexChanged",
+                               "stateChanged", "dateTimeChanged"):
+                    if hasattr(widget, signal):
+                        getattr(widget, signal).connect(self._pruefen)
+                        break
+        self._pruefen()
+
+    # --- die einzelnen Seiten -----------------------------------------
+    def _neue_seite(self, kind: str):
+        w = QWidget(); form = QFormLayout(w)
+        form.setContentsMargins(0, 0, 0, 0)
+        self._w[kind] = {}
+        return w, form
+
+    def _seite_url(self, f):
+        w, form = self._neue_seite(_qp.URL)
+        e = QLineEdit(f.get("url", "")); e.setPlaceholderText("github.com/Neklor/TuxLabel")
+        self._w[_qp.URL]["url"] = _zeile(form, "qr.field_url", e)
+        return w
+
+    def _seite_text(self, f):
+        w, form = self._neue_seite(_qp.TEXT)
+        e = QPlainTextEdit(f.get("text", "")); e.setFixedHeight(90)
+        self._w[_qp.TEXT]["text"] = _zeile(form, "qr.field_text", e)
+        return w
+
+    def _seite_wifi(self, f):
+        w, form = self._neue_seite(_qp.WIFI)
+        d = self._w[_qp.WIFI]
+        d["ssid"] = _zeile(form, "qr.field_ssid", QLineEdit(f.get("ssid", "")))
+        d["password"] = _zeile(form, "qr.field_password",
+                               QLineEdit(f.get("password", "")))
+        art = QComboBox()
+        art.addItem("WPA / WPA2 / WPA3", _qp.WIFI_WPA)
+        art.addItem("WEP", _qp.WIFI_WEP)
+        art.addItem(str(tr("qr.wifi_open")), _qp.WIFI_OPEN)
+        i = art.findData(f.get("security", _qp.WIFI_WPA))
+        art.setCurrentIndex(max(0, i))
+        d["security"] = _zeile(form, "qr.field_security", art)
+        cb = QCheckBox(tr("qr.field_hidden")); cb.setChecked(bool(f.get("hidden")))
+        d["hidden"] = cb
+        form.addRow("", cb)
+        hinweis = QLabel(tr("qr.wifi_privacy"))
+        hinweis.setWordWrap(True)
+        hinweis.setStyleSheet("QLabel { color: #888888; padding-top: 6px; }")
+        form.addRow(hinweis)
+        return w
+
+    def _seite_vcard(self, f):
+        w, form = self._neue_seite(_qp.VCARD)
+        d = self._w[_qp.VCARD]
+        for schluessel, key in (("first_name", "qr.field_first_name"),
+                                ("last_name",  "qr.field_last_name"),
+                                ("org",        "qr.field_org"),
+                                ("title",      "qr.field_title"),
+                                ("phone",      "qr.field_phone"),
+                                ("email",      "qr.field_email"),
+                                ("url",        "qr.field_homepage"),
+                                ("street",     "qr.field_street"),
+                                ("zip",        "qr.field_zip"),
+                                ("city",       "qr.field_city"),
+                                ("country",    "qr.field_country")):
+            d[schluessel] = _zeile(form, key, QLineEdit(f.get(schluessel, "")))
+        return w
+
+    def _seite_event(self, f):
+        from PyQt6.QtCore import QDateTime
+        w, form = self._neue_seite(_qp.EVENT)
+        d = self._w[_qp.EVENT]
+        d["summary"]  = _zeile(form, "qr.field_summary", QLineEdit(f.get("summary", "")))
+        d["location"] = _zeile(form, "qr.field_location", QLineEdit(f.get("location", "")))
+        jetzt = QDateTime.currentDateTime()
+        for schluessel, key, vorgabe in (("start", "qr.field_start", jetzt),
+                                         ("end",   "qr.field_end",
+                                          jetzt.addSecs(3600))):
+            de = QDateTimeEdit()
+            de.setCalendarPopup(True)
+            de.setDisplayFormat(str(tr("qr.datetime_format")))
+            gespeichert = f.get(schluessel)
+            if gespeichert:
+                de.setDateTime(QDateTime.fromString(gespeichert, "yyyyMMddTHHmmss"))
+            else:
+                de.setDateTime(vorgabe)
+            d[schluessel] = _zeile(form, key, de)
+        return w
+
+    def _seite_geo(self, f):
+        w, form = self._neue_seite(_qp.GEO)
+        d = self._w[_qp.GEO]
+        for schluessel, key, platzhalter in (("lat", "qr.field_lat", "50,9375"),
+                                             ("lon", "qr.field_lon", "6,9603")):
+            e = QLineEdit(str(f.get(schluessel, "")))
+            e.setPlaceholderText(platzhalter)
+            d[schluessel] = _zeile(form, key, e)
+        return w
+
+    # --- Zustand -------------------------------------------------------
+    def _auf_art_gewechselt(self) -> None:
+        self._seiten.setCurrentIndex(self._index[self._kind.currentData()])
+        self._pruefen()
+
+    def _felder(self) -> dict:
+        kind = self._kind.currentData()
+        aus = {}
+        for name, widget in self._w[kind].items():
+            if isinstance(widget, QPlainTextEdit):
+                aus[name] = widget.toPlainText()
+            elif isinstance(widget, QComboBox):
+                aus[name] = widget.currentData()
+            elif isinstance(widget, QCheckBox):
+                aus[name] = widget.isChecked()
+            elif isinstance(widget, QDateTimeEdit):
+                aus[name] = _qp.ical_timestamp(widget.dateTime())
+            else:
+                aus[name] = widget.text()
+        return aus
+
+    def _pruefen(self) -> None:
+        """Hält OK, Meldung und Lesbarkeitshinweis am Stand der Eingabe."""
+        from .qr_item import encode_matrix, QUIET_ZONE, library_available
+
+        kind = self._kind.currentData()
+        felder = self._felder()
+        fehler = _qp.check(kind, felder)
+        self._warn.hide()
+
+        if not library_available():
+            self._info.setText(str(tr("qr.err_no_library")))
+            self._info.setStyleSheet("QLabel { color: #C62828; }")
+            self._buttons.button(QDialogButtonBox.StandardButton.Ok).setEnabled(False)
+            return
+
+        if fehler is not None:
+            schluessel, params = fehler
+            self._info.setText(str(tr(schluessel, **params)))
+            self._info.setStyleSheet("QLabel { color: #888888; }"
+                                     if schluessel == "qr.err_empty"
+                                     else "QLabel { color: #C62828; }")
+            self._buttons.button(QDialogButtonBox.StandardButton.Ok).setEnabled(False)
+            return
+
+        daten = _qp.build(kind, felder)
+        matrix = encode_matrix(daten)
+        if not matrix:
+            self._info.setText(str(tr("qr.err_too_much")))
+            self._info.setStyleSheet("QLabel { color: #C62828; }")
+            self._buttons.button(QDialogButtonBox.StandardButton.Ok).setEnabled(False)
+            return
+
+        module = len(matrix) + 2 * QUIET_ZONE
+        self._info.setText(str(tr("qr.ok", chars=len(daten), modules=module)))
+        self._info.setStyleSheet("QLabel { color: #2E7D32; }")
+        self._buttons.button(QDialogButtonBox.StandardButton.Ok).setEnabled(True)
+
+        # Lesbarkeit: Wie viele Druckpunkte bleiben je Modul, wenn der Code
+        # die druckbare Höhe ausfüllt? Gerechnet wird ohne die Randzone — die
+        # muss nur leer sein, und dafür reicht das unbedruckte Band neben dem
+        # Druckbereich.
+        if self._printable_mm:
+            punkte = (self._printable_mm / len(matrix)) / (25.4 / 180.0)
+            if punkte < QR_DOTS_MIN:
+                self._warn.setText(str(tr("qr.warn_too_small",
+                                          dots=fmt_number(punkte, 1))))
+                self._warn.show()
+            elif punkte < QR_DOTS_GOOD:
+                self._warn.setText(str(tr("qr.warn_tight",
+                                          dots=fmt_number(punkte, 1))))
+                self._warn.show()
+
+    def values(self) -> tuple[str, dict]:
+        """(Art, Felder)."""
+        return self._kind.currentData(), self._felder()

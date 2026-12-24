@@ -91,6 +91,9 @@ _DEFAULTS: dict[str, object] = {
     "toolbar.add_barcode_tip":  ("Barcode einfügen — Nummer eingeben, Code 128 oder "
                                  "EAN-13.\nIst ein Barcode ausgewählt, ändert dieser "
                                  "Knopf ihn."),
+    "toolbar.add_qr_tip":       ("QR-Code einfügen — Link, Text, WLAN-Zugang, "
+                                 "Kontakt, Termin oder Position.\nIst ein QR-Code "
+                                 "ausgewählt, ändert dieser Knopf ihn."),
     "toolbar.tape_width":       "Bandbreite: ",
     "toolbar.tape_width_tip":   "Breite des eingelegten TZe-Bandes",
     "toolbar.font":             " Schriftart: ",
@@ -332,6 +335,68 @@ _DEFAULTS: dict[str, object] = {
     "barcode.err_ean_check":  "Prüfziffer stimmt nicht — erwartet wird {digit}.",
     "barcode.err_kind":       "Unbekannte Barcode-Art.",
 
+    # --- QR-Code ---
+    "qr.title":        "QR-Code",
+    "qr.kind_row":     "Inhalt:",
+    "qr.kind_url":     "Link",
+    "qr.kind_text":    "Freier Text",
+    "qr.kind_wifi":    "WLAN-Zugang",
+    "qr.kind_vcard":   "Kontaktdaten",
+    "qr.kind_event":   "Termin",
+    "qr.kind_geo":     "Position",
+
+    "qr.field_url":        "Adresse:",
+    "qr.field_text":       "Text:",
+    "qr.field_ssid":       "Netzname (SSID):",
+    "qr.field_password":   "Passwort:",
+    "qr.field_security":   "Verschlüsselung:",
+    "qr.field_hidden":     "Netz ist versteckt",
+    "qr.wifi_open":        "Offen, kein Passwort",
+    "qr.wifi_privacy":     ("Das Passwort steht im Klartext im QR-Code und in der "
+                            "gespeicherten .ptle-Datei. Wer die Datei weitergibt, "
+                            "gibt den WLAN-Zugang mit."),
+    "qr.field_first_name": "Vorname:",
+    "qr.field_last_name":  "Nachname:",
+    "qr.field_org":        "Firma:",
+    "qr.field_title":      "Funktion:",
+    "qr.field_phone":      "Telefon:",
+    "qr.field_email":      "E-Mail:",
+    "qr.field_homepage":   "Webseite:",
+    "qr.field_street":     "Straße:",
+    "qr.field_zip":        "PLZ:",
+    "qr.field_city":       "Ort:",
+    "qr.field_country":    "Land:",
+    "qr.field_summary":    "Titel:",
+    "qr.field_location":   "Ort:",
+    "qr.field_start":      "Beginn:",
+    "qr.field_end":        "Ende:",
+    "qr.datetime_format":  "dd.MM.yyyy HH:mm",
+    "qr.field_lat":        "Breitengrad:",
+    "qr.field_lon":        "Längengrad:",
+
+    "qr.ok":            "{chars} Zeichen, {modules} Module je Kante",
+    "qr.warn_tight":    ("Wird knapp: Füllt der Code die druckbare Höhe aus, bleiben "
+                         "nur {dots} Druckpunkte je Modul. Zum Lesen sollten es drei "
+                         "sein. Breiteres Band oder weniger Inhalt hilft."),
+    "qr.warn_too_small": ("Auf diesem Band zu klein: Es blieben nur {dots} Druckpunkte "
+                          "je Modul, nötig sind mindestens zwei. Der Code lässt sich "
+                          "drucken, wird aber voraussichtlich nicht gelesen. Breiteres "
+                          "Band oder weniger Inhalt hilft."),
+    "qr.err_empty":             "Bitte etwas eingeben.",
+    "qr.err_no_ssid":           "Bitte den Netznamen eingeben.",
+    "qr.err_no_password":       "Bitte das Passwort eingeben, oder »Offen« wählen.",
+    "qr.err_no_name":           "Bitte mindestens Name oder Firma angeben.",
+    "qr.err_no_summary":        "Bitte einen Titel für den Termin eingeben.",
+    "qr.err_no_start":          "Bitte den Beginn angeben.",
+    "qr.err_end_before_start":  "Das Ende liegt vor dem Beginn.",
+    "qr.err_geo_number":        "Breite und Länge müssen Zahlen sein.",
+    "qr.err_geo_lat":           "Der Breitengrad liegt zwischen -90 und 90.",
+    "qr.err_geo_lon":           "Der Längengrad liegt zwischen -180 und 180.",
+    "qr.err_kind":              "Unbekannte Inhaltsart.",
+    "qr.err_too_much":          ("Zu viel Inhalt für einen QR-Code. Bitte kürzen."),
+    "qr.err_no_library":        ("Für QR-Codes fehlt das Paket python3-qrcode. "
+                                 "Nachinstallieren mit:  sudo apt install python3-qrcode"),
+
     # --- Über-Dialog ---
     "about.title": "Über TuxLabel",
     # {version} wird aus tuxlabel.__version__ gefüllt. »Version« schreibt sich
@@ -400,6 +465,17 @@ _DEFAULTS: dict[str, object] = {
           Ist ein Barcode ausgewählt, ändert derselbe Knopf ihn.
           Auf schmalem Band sind Barcodes oft nicht sicher lesbar — ab
           12&nbsp;mm wird es zuverlässig.</li>
+      <li><b>QR-Code einfügen:</b> Im Werkzeugbereich <i>Hinzufügen</i> auf
+          das <b>QR-Symbol</b> klicken. Als Inhalt stehen Link, freier Text,
+          WLAN-Zugang, Kontaktdaten, Termin und Position zur Wahl; die
+          nötigen Felder erscheinen passend dazu. Ist ein QR-Code
+          ausgewählt, ändert derselbe Knopf ihn.
+          QR-Codes brauchen Platz: Link, freier Text und WLAN-Zugang gehen
+          ab 12&nbsp;mm Band, Kontaktdaten und Termine ab 18&nbsp;mm. Der
+          Dialog rechnet beim Tippen mit und warnt, wenn die Module zu klein
+          werden.
+          <br><b>Achtung bei WLAN:</b> Das Passwort steht im Klartext im Code
+          und in der gespeicherten Datei.</li>
       <li><b>Verschieben:</b> Element mit der Maus ziehen oder mit den
           Pfeiltasten verschieben (Strg = Feinschritt 0,1&nbsp;mm).</li>
       <li><b>Größe ändern:</b> Element auswählen und an einem der blauen
@@ -497,6 +573,8 @@ _DEFAULTS: dict[str, object] = {
     "print.overflow_proceed": "Trotzdem drucken",
     "print.overflow_cancel":  "Zurück zum Etikett",
     "print.overflow_image":   "(Bild)",
+    "print.overflow_barcode": "(Barcode)",
+    "print.overflow_qr":      "(QR-Code)",
     "print.overflow_empty_text": "(leeres Textfeld)",
     "print.offset_row":       "Vertikaler Versatz:",
     "print.offset_tip":       ("Verschiebt den gedruckten Inhalt vertikal auf dem Band.\n"

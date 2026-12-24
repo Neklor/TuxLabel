@@ -42,6 +42,8 @@ Linux Mint und Debian als `.deb` Paket. Zum installieren einfach die .deb Datei 
 * Bilder aus Datei oder direkt aus der Zwischenablage (`Strg+V`)
 * Barcodes: Code 128 (beliebige Länge) oder EAN-13, wahlweise mit der Nummer
   unter den Balken
+* QR-Codes für Link, freien Text, WLAN-Zugang, Kontaktdaten, Termin und
+  Position (ab 18 mm Band sinnvoll lesbar)
 * Verschieben per Maus oder Pfeiltasten (1 mm, mit `Strg` in 0,1-mm-Schritten),
   Größenänderung über Anfasser
 * Schatten je Textfeld — grauer Schatten hinter der Schrift, der auch
@@ -408,6 +410,8 @@ and Debian as a `.deb` package. To install, simply launch the `.deb` file.
 * Images from file or pasted from the clipboard (`Ctrl+V`)
 * Barcodes: Code 128 (any length) or EAN-13, optionally with the number below
   the bars
+* QR codes for a link, plain text, Wi-Fi access, contact details, an
+  appointment or a position (readable from 18 mm tape upwards)
 * Move with the mouse or arrow keys (1 mm, or 0.1 mm with `Ctrl`), resize via
   handles, copy formatting between text boxes, centre elements on the tape
 * Writing direction per text box — horizontal, vertical or tilted by 90°,

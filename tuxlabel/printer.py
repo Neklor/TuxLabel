@@ -273,13 +273,19 @@ def _overflowing_items(scene) -> list[str]:
     einmal nachsehen.
 
     Geprüft wird in beide Richtungen: quer zum Band (die druckbare Höhe) und
-    längs (die eingestellte Etikettenlänge)."""
-    from .label_canvas import PIXELS_PER_MM, _printable_mm
+    längs (die eingestellte Etikettenlänge). Ausnahme ist die Randzone eines
+    QR-Codes: siehe unten."""
+    from .label_canvas import PIXELS_PER_MM, _printable_mm, _blank_tape_mm
     from .text_item import TextBox
     from .image_item import ImageBox
+    from .barcode_item import BarcodeBox
+    from .qr_item import QrBox
 
-    h_px = _printable_mm(scene.get_tape_width_mm()) * PIXELS_PER_MM
+    tape_mm = scene.get_tape_width_mm()
+    h_px = _printable_mm(tape_mm) * PIXELS_PER_MM
     w_px = scene.get_label_length_mm() * PIXELS_PER_MM
+    # Band, das ober- und unterhalb des Druckbereichs übrig bleibt.
+    blank_oben, blank_unten = _blank_tape_mm(tape_mm)
     # Toleranz gegen Rundungsrauschen, aber klein genug für den Fall, der das
     # auslöste: 24 pt auf 12-mm-Band steht 0,115 mm über und schneidet dabei
     # sichtbar die Unterlänge ab.
@@ -300,11 +306,30 @@ def _overflowing_items(scene) -> list[str]:
         else:
             top, bottom, left, right = r.top(), r.bottom(), r.left(), r.right()
 
-        if (top < -tol or bottom > h_px + tol
+        oben_erlaubt, unten_erlaubt = 0.0, h_px
+
+        if isinstance(item, QrBox):
+            # Zum QR-Code gehört eine leere Randzone. Quer zum Band darf sie
+            # über den Druckbereich hinausragen: dort ist das Band ohnehin
+            # unbedruckt und damit weiß — genau das, was die Randzone braucht.
+            # Die Grenze setzt erst die Bandkante, denn dahinter kommt nicht
+            # Weiß, sondern das, worauf das Etikett klebt. Längs gilt das
+            # nicht: hinter dem Etikettenende wird das Band abgeschnitten.
+            ink = item.ink_rect()
+            if (item.y() + ink.top() >= -tol
+                    and item.y() + ink.bottom() <= h_px + tol):
+                oben_erlaubt  = -blank_oben * PIXELS_PER_MM
+                unten_erlaubt = h_px + blank_unten * PIXELS_PER_MM
+
+        if (top < oben_erlaubt - tol or bottom > unten_erlaubt + tol
                 or left < -tol or right > w_px + tol):
             if isinstance(item, TextBox):
                 txt = (item.get_text() or "").strip().replace("\n", " ")
                 names.append(f'"{txt[:24]}"' if txt else str(tr("print.overflow_empty_text")))
+            elif isinstance(item, QrBox):
+                names.append(str(tr("print.overflow_qr")))
+            elif isinstance(item, BarcodeBox):
+                names.append(str(tr("print.overflow_barcode")))
             else:
                 names.append(str(tr("print.overflow_image")))
     return names

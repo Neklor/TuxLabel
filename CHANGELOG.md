@@ -3,6 +3,67 @@
 Jede Version steht hier zuerst auf Deutsch, direkt darunter auf Englisch.
 *Each version is listed in German first, followed by English.*
 
+## [1.8.0] — 2026-12-24
+
+### Neu
+
+* **QR-Codes** als neuer Knopf im Bereich *Hinzufügen*. Folgende Inhaltsarten,
+  die passenden Felder erscheinen je nach Wahl: **Link**, **freier Text**,
+  **WLAN-Zugang**, **Kontaktdaten**, **Termin** und **Position**.
+
+  Ein erstellter QR-Code lässt sich über denselben Knopf ändern, wenn er
+  ausgewählt ist.
+
+  QR-Codes brauchen Platz: Link, freier Text und WLAN-Zugang gehen ab 12 mm
+  Band, Kontaktdaten und Termine ab 18 mm. Der Dialog rechnet beim Tippen mit
+  und informiert, wie viel Platz verbleibt.
+
+  **Bei WLAN beachten:** Das Passwort steht aktuell als Klartext im QR-Code
+  und in der gespeicherten `.ptle`-Datei.
+
+  Die Größe lässt sich stufenlos ziehen. Unter zwei Druckpunkten je Modul
+  wird das Lesen unzuverlässig — der Dialog zeigt den Wert in Druckpunkten an.
+
+### Geändert
+
+* **Barcodes und QR-Codes werden ohne Kantenglättung gezeichnet.** Der
+  Thermodruck kennt nur Schwarz und Weiß; ein grau geglätteter Modulrand
+  wurde beim Schwellwert zufällig zur einen oder anderen Seite gerundet.
+  Gestauchte Barcodes lesen sich dadurch deutlich besser.
+
+* Das Paket braucht jetzt **python3-qrcode**. Es liegt in den Paketquellen
+  von Ubuntu, Mint und Debian und wird bei der Installation mitgeholt.
+
+### New *(English)*
+
+* **QR codes** as a new button in the *Add* area. The following content
+  types, with the matching fields appearing for each: **link**, **plain
+  text**, **Wi-Fi access**, **contact details**, **appointment** and
+  **position**.
+
+  A QR code that has been created can be edited with the same button while
+  it is selected.
+
+  QR codes need room: link, plain text and Wi-Fi access work from 12 mm tape,
+  contact details and appointments from 18 mm. The dialog works it out as you
+  type and reports how much room is left.
+
+  **Note on Wi-Fi:** the password is currently stored as plain text in the
+  QR code and in the saved `.ptle` file.
+
+  The size can be dragged freely. Below two print dots per module reading
+  becomes unreliable — the dialog shows the figure in print dots.
+
+### Changed *(English)*
+
+* **Barcodes and QR codes are drawn without anti-aliasing.** Thermal
+  printing knows only black and white, and a smoothed grey module edge was
+  rounded one way or the other at random by the threshold. Squeezed barcodes
+  read considerably better for it.
+
+* The package now requires **python3-qrcode**. It is in the Ubuntu, Mint and
+  Debian repositories and is pulled in on installation.
+
 ## [1.7.1] — 2026-12-14
 
 ### Behoben
